@@ -19,30 +19,30 @@ jobs:
   payload:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@v6
       - run: node scripts/run-tests.mjs
       - run: node installers/build-payload.mjs --out dist/payload --feed "${{ vars.ORIGO_FEED_URL }}"
       - name: Artifact service bundle for organisation admins
         run: |
           mkdir -p dist/admin && cd services/artifact-service
           zip -r ../../dist/admin/artifact-service.zip src package.json README.md infra
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: payload, path: dist/payload }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: admin, path: dist/admin }
 
   macos:
     needs: payload
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       # Secrets cannot be read in `if:`; this flag can.
       HAS_SIGNING: ${{ secrets.MACOS_INSTALLER_P12 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with: { name: payload, path: dist/payload }
       - name: Import the signing certificate
         if: env.HAS_SIGNING == 'true'
@@ -62,7 +62,7 @@ jobs:
           NOTARY_TEAM_ID: ${{ vars.NOTARY_TEAM_ID }}
           NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: sh installers/macos/build-pkg.sh dist/payload dist/macos
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: macos-pkg, path: dist/macos/*.pkg }
 
   windows:
@@ -71,10 +71,10 @@ jobs:
     env:
       HAS_SIGNING: ${{ vars.TRUSTED_SIGNING_ACCOUNT != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with: { name: payload, path: dist/payload }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with: { dotnet-version: '8.0.x' }
       - name: Install WiX
         run: |
@@ -98,18 +98,26 @@ jobs:
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: windows-msi, path: dist/windows/*.msi }
 
-  # Install DeepSeek Harness and our .pkg on a clean Mac and check the result.
+  # Install DeepSeek Harness and our .pkg on a clean Mac and check the result, on the oldest and the
+  # newest macOS GitHub offers (both Apple Silicon). GitHub's macOS 27 machine is labelled xcode-27.
   verify-macos:
     needs: macos
-    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    name: verify-macos (${{ matrix.runner }})
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: macOS version
+        run: sw_vers && uname -m
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with: { name: payload, path: dist/payload }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: macos-pkg, path: dist/macos }
       - name: Install DeepSeek Harness from DeepSeek's own update feed
         run: |
@@ -151,12 +159,12 @@ jobs:
     needs: windows
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v7
         with: { name: payload, path: dist/payload }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: windows-msi, path: dist/windows }
       - name: Install DeepSeek Harness from DeepSeek's own update feed
         shell: pwsh
@@ -197,9 +205,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { path: dist }
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/macos-pkg/*.pkg

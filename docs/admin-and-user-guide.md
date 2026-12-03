@@ -16,7 +16,7 @@ Your artifacts never leave your tenant.
 
 ### Step 1: Get the admin bundle and sign in to Azure
 
-Download `artifact-service.zip` from Origo's release page, unzip it, and open a terminal in that folder. Sign in to your tenant with the Azure CLI:
+Download `artifact-service.zip` from [Origo's release page](https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox/releases/latest), unzip it, and open a terminal in that folder. Sign in to your tenant with the Azure CLI:
 
 ```sh
 az login
@@ -117,7 +117,7 @@ Each user needs a Grótta API key; Origo issues them. Do not put keys in `tenant
 
 ### Step 8: Deploy the installer
 
-Download the installer for each platform from Origo's release page. Deploy `tenant.json` with or before the installer: it is read only the first time Grótta is set up for a user.
+Download the installer for each platform from [Origo's release page](https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox/releases/latest). Deploy `tenant.json` with or before the installer: it is read only the first time Grótta is set up for a user.
 
 - **Mac, through Jamf or Intune:** deploy `tenant.json` to `/Library/Application Support/Origo/Grotta Harness/tenant.json`, then the `.pkg`.
   - If DeepSeek Harness is missing, the installer fetches the signed app from DeepSeek.
