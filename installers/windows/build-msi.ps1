@@ -22,13 +22,11 @@ $manifest = Get-Content -Raw (Join-Path $payload 'manifest.json') | ConvertFrom-
 $version = ($manifest.version -replace '-.*$', '')
 $msi = Join-Path $out "Grotta-for-DeepSeek-Harness-$($manifest.version).msi"
 
-# Per-user packages install files without per-file registry key paths and clean up folders through
-# one component; these ICEs flag exactly that pattern, which is intended here.
+# wix build compiles and links only; ICE validation is the separate `wix msi validate` command.
 wix build (Join-Path $here 'Product.wxs') `
   -ext WixToolset.Util.wixext `
   -d "Version=$version" -d "PayloadDir=$payload" -d "ScriptsDir=$here" `
   -arch x64 `
-  -sice ICE38 -sice ICE64 -sice ICE91 `
   -o $msi
 if ($LASTEXITCODE -ne 0) { throw "wix build failed ($LASTEXITCODE)" }
 Write-Output $msi

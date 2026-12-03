@@ -65,14 +65,23 @@ if (-not $app -and $Register) {
   # (per-user, silently). Only a file with a valid Authenticode signature is run.
   try {
     $feed = 'https://download.deepseek.com/dsh-desk/feeds/win-x64'
-    $yml = (Invoke-WebRequest -UseBasicParsing "$feed/latest.yml").Content
-    $file = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(\S+)')).Groups[1].Value
-    if (-not $file) { $file = ([regex]::Match($yml, '(?m)^path:\s*(\S+)')).Groups[1].Value }
-    $setup = Join-Path $env:TEMP $file
-    Invoke-WebRequest -UseBasicParsing "$feed/$file" -OutFile $setup
+    # DeepSeek's update channel has been "nightly" and is now "stable"; latest.yml has never existed.
+    $yml = $null
+    foreach ($channel in @('stable', 'nightly', 'latest')) {
+      try { $yml = (Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml").Content; break } catch { }
+    }
+    if (-not $yml) { throw 'DeepSeek update feed not found' }
+    $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(\S+)')).Groups[1].Value
+    $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(\S+)')).Groups[1].Value
+    if ($url -notmatch '^https?://') { $url = "$feed/$url" }
+    $setup = Join-Path $env:TEMP ([IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
+    Invoke-WebRequest -UseBasicParsing $url -OutFile $setup
+    $hex = (Get-FileHash -Algorithm SHA512 -LiteralPath $setup).Hash
+    $actual = [Convert]::ToBase64String([byte[]]($hex -split '(..)' -ne '' | ForEach-Object { [Convert]::ToByte($_, 16) }))
+    if (-not $sha -or $actual -ne $sha) { throw 'DeepSeek Harness download does not match its published sha512' }
     $sig = Get-AuthenticodeSignature -FilePath $setup
     if ($sig.Status -ne 'Valid') { throw "DeepSeek Harness installer signature is $($sig.Status)" }
-    Write-Log "Installing DeepSeek Harness from $feed/$file (signed by $($sig.SignerCertificate.Subject))"
+    Write-Log "Installing DeepSeek Harness from $url (signed by $($sig.SignerCertificate.Subject))"
     Start-Process -FilePath $setup -ArgumentList '/S' -Wait
     Remove-Item $setup -Force -ErrorAction SilentlyContinue
     foreach ($c in @((Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness'), (Join-Path $env:ProgramFiles 'DeepSeek Harness'))) {

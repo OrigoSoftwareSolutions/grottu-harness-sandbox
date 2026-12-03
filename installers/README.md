@@ -45,5 +45,5 @@ Both remove the installer files and the sync. Users' DeepSeek Harness profiles a
 These are checked by the verify jobs the first time CI runs:
 
 - **Windows paths:** where DeepSeek Harness installs on Windows, and where its bundled `node.exe` sits.
-- **DeepSeek's download feeds:** the names of its Windows and Intel-Mac update feeds (`feeds/win-x64`, `feeds/mac-x64`; only `feeds/mac-arm64` has been seen).
+- **Intel-Mac feed:** only the Apple Silicon and Windows feeds have been read so far. DeepSeek's feeds are `feeds/mac-arm64`, `feeds/mac-x64` and `feeds/win-x64`, each serving `stable-mac.yml` or `stable.yml` (formerly `nightly*`); downloads are checked against the feed's `sha512` and the vendor's code signature.
 - **WiX syntax:** the WiX 5 syntax for per-user files and the quiet custom actions.

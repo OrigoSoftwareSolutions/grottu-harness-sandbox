@@ -122,13 +122,20 @@ jobs:
       - name: Install DeepSeek Harness from DeepSeek's own update feed
         run: |
           FEED=https://download.deepseek.com/dsh-desk/feeds/mac-arm64
-          curl -fsSL "$FEED/latest-mac.yml" -o latest-mac.yml && cat latest-mac.yml
-          FILE="$(awk '/^ *- url:/ {print $3; exit}' latest-mac.yml)"
-          curl -fsSL "$FEED/$FILE" -o "$RUNNER_TEMP/$FILE"
+          # The channel has been "nightly" and is now "stable"; latest-mac.yml has never existed.
+          for CHANNEL in stable nightly latest; do curl -fsSL "$FEED/$CHANNEL-mac.yml" -o feed.yml && break; done
+          cat feed.yml
+          URL="$(awk '/^ *- url:/ {print $3}' feed.yml | grep -E '\.zip$' | head -n 1)"; [ -n "$URL" ] || URL="$(awk '/^ *- url:/ {print $3; exit}' feed.yml)"
+          SHA="$(awk -v u="$URL" '$0 ~ "url: "u {f=1} f && /sha512:/ {print $2; exit}' feed.yml)"
+          case "$URL" in http*) ;; *) URL="$FEED/$URL" ;; esac
+          FILE="$RUNNER_TEMP/$(basename "$URL")"
+          curl -fsSL "$URL" -o "$FILE"
+          test "$(openssl dgst -sha512 -binary "$FILE" | base64 | tr -d '\n')" = "$SHA" && echo "sha512 matches the feed"
           case "$FILE" in
-            *.zip) ditto -x -k "$RUNNER_TEMP/$FILE" /Applications ;;
-            *.dmg) MNT="$(hdiutil attach -nobrowse "$RUNNER_TEMP/$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; cp -R "$MNT/DeepSeek Harness.app" /Applications/; hdiutil detach "$MNT" ;;
+            *.zip) ditto -x -k "$FILE" /Applications ;;
+            *.dmg) MNT="$(hdiutil attach -nobrowse "$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; cp -R "$MNT/DeepSeek Harness.app" /Applications/; hdiutil detach "$MNT" ;;
           esac
+          codesign --verify --deep --strict "/Applications/DeepSeek Harness.app" && echo "code signature valid"
           echo "--- DeepSeek Harness runtime layout (what the installer relies on):"
           ls -R "/Applications/DeepSeek Harness.app/Contents/Resources/runtime" | head -40
           cat "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/runtime.json"
@@ -169,12 +176,21 @@ jobs:
       - name: Install DeepSeek Harness from DeepSeek's own update feed
         shell: pwsh
         run: |
-          # electron-updater's Windows feed name is an assumption until this step has run once.
           $feed = 'https://download.deepseek.com/dsh-desk/feeds/win-x64'
-          Invoke-WebRequest "$feed/latest.yml" -OutFile latest.yml; Get-Content latest.yml
-          $file = (Select-String -Path latest.yml -Pattern '^\s*-\s*url:\s*(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim()
-          Invoke-WebRequest "$feed/$file" -OutFile "$env:RUNNER_TEMP\$file"
-          Start-Process -FilePath "$env:RUNNER_TEMP\$file" -ArgumentList '/S' -Wait
+          # The channel has been "nightly" and is now "stable"; latest.yml has never existed.
+          $yml = $null
+          foreach ($channel in @('stable', 'nightly', 'latest')) { try { $yml = (Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml").Content; break } catch { } }
+          $yml
+          $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(\S+)')).Groups[1].Value
+          $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(\S+)')).Groups[1].Value
+          if ($url -notmatch '^https?://') { $url = "$feed/$url" }
+          $setup = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
+          Invoke-WebRequest -UseBasicParsing $url -OutFile $setup
+          $hex = (Get-FileHash -Algorithm SHA512 -LiteralPath $setup).Hash
+          $actual = [Convert]::ToBase64String([byte[]]($hex -split '(..)' -ne '' | ForEach-Object { [Convert]::ToByte($_, 16) }))
+          if ($actual -ne $sha) { throw 'sha512 does not match the feed' } else { 'sha512 matches the feed' }
+          (Get-AuthenticodeSignature -FilePath $setup) | Format-List Status, SignerCertificate
+          Start-Process -FilePath $setup -ArgumentList '/S' -Wait
           Write-Output '--- DeepSeek Harness install locations and runtime layout (what the installer relies on):'
           Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles" -Directory -Filter 'DeepSeek*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
           Get-ChildItem -Recurse -Filter node.exe "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }

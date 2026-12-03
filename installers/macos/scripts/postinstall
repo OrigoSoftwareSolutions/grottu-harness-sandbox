@@ -28,13 +28,23 @@ if [ -z "$(find_app)" ] && [ ! -f "$HERE/skip-deepseek-install" ]; then
   case "$(uname -m)" in arm64) ARCH=arm64 ;; *) ARCH=x64 ;; esac
   FEED="https://download.deepseek.com/dsh-desk/feeds/mac-$ARCH"
   TMP="$(mktemp -d)"
-  if curl -fsSL "$FEED/latest-mac.yml" -o "$TMP/latest-mac.yml"; then
-    FILE="$(awk '/^ *- url:/ {print $3}' "$TMP/latest-mac.yml" | grep -E '\.zip$' | head -n 1)"
-    [ -n "$FILE" ] || FILE="$(awk '/^ *- url:/ {print $3; exit}' "$TMP/latest-mac.yml")"
-    if [ -n "$FILE" ] && curl -fsSL "$FEED/$FILE" -o "$TMP/$FILE"; then
+  # DeepSeek's update channel has been "nightly" and is now "stable"; latest-mac.yml has never existed.
+  for CHANNEL in stable nightly latest; do
+    curl -fsSL "$FEED/$CHANNEL-mac.yml" -o "$TMP/feed.yml" 2>/dev/null && break
+    rm -f "$TMP/feed.yml"
+  done
+  if [ -f "$TMP/feed.yml" ]; then
+    # The .zip entry (else the first), its sha512; links may be absolute or relative to the feed.
+    URL="$(awk '/^ *- url:/ {print $3}' "$TMP/feed.yml" | grep -E '\.zip$' | head -n 1)"
+    [ -n "$URL" ] || URL="$(awk '/^ *- url:/ {print $3; exit}' "$TMP/feed.yml")"
+    SHA="$(awk -v u="$URL" '$0 ~ "url: "u {f=1} f && /sha512:/ {print $2; exit}' "$TMP/feed.yml")"
+    case "$URL" in http*) ;; *) URL="$FEED/$URL" ;; esac
+    FILE="$TMP/$(basename "$URL")"
+    if [ -n "$URL" ] && curl -fsSL "$URL" -o "$FILE" \
+       && [ -n "$SHA" ] && [ "$(openssl dgst -sha512 -binary "$FILE" | base64 | tr -d '\n')" = "$SHA" ]; then
       case "$FILE" in
-        *.zip) ditto -x -k "$TMP/$FILE" "$TMP/app" ;;
-        *.dmg) MNT="$(hdiutil attach -nobrowse -readonly "$TMP/$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; mkdir -p "$TMP/app"; cp -R "$MNT/DeepSeek Harness.app" "$TMP/app/"; hdiutil detach "$MNT" >/dev/null 2>&1 || true ;;
+        *.zip) ditto -x -k "$FILE" "$TMP/app" ;;
+        *.dmg) MNT="$(hdiutil attach -nobrowse -readonly "$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; mkdir -p "$TMP/app"; cp -R "$MNT/DeepSeek Harness.app" "$TMP/app/"; hdiutil detach "$MNT" >/dev/null 2>&1 || true ;;
       esac
       if [ -d "$TMP/app/DeepSeek Harness.app" ] && codesign --verify --deep --strict "$TMP/app/DeepSeek Harness.app" >/dev/null 2>&1; then
         ditto "$TMP/app/DeepSeek Harness.app" "/Applications/DeepSeek Harness.app"
