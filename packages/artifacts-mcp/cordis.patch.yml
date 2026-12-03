@@ -1,0 +1,3 @@
+# This package is wired in by @origo/harness (packages/harness/cordis.patch.yml).
+# It is not a bundle of its own any more; edit the harness patch instead.
+[]

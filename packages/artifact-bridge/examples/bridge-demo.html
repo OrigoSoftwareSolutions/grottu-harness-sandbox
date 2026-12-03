@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bridge demo</title>
+<!-- Declares the one tool this page may ask for. Calls to anything else are rejected before any prompt. -->
+<script type="application/artifact-manifest+json">
+{"name": "Bridge demo", "tools": ["mcp__artifacts__list"]}
+</script>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; color: #1d2330; background: #fff; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: #556; }
+  button { font: inherit; margin: 0 8px 8px 0; padding: 6px 10px; border: 1px solid #c5ccd8; border-radius: 6px; background: #f5f7fb; cursor: pointer; }
+  button:hover { background: #e9eef7; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 6px; background: #f1f3f7; white-space: pre-wrap; word-break: break-word; min-height: 3em; }
+</style>
+</head>
+<body>
+<h1>Artifact bridge demo</h1>
+<p>Each button tests one layer of the bridge. Results appear below.</p>
+<button id="ping">1. Ping host</button>
+<button id="net">2. Try network (should fail)</button>
+<button id="undeclared">3. Call undeclared tool (should be rejected)</button>
+<button id="list">4. Call mcp__artifacts__list (asks you first)</button>
+<pre id="out">Waiting.</pre>
+<script>
+var out = document.getElementById("out");
+function show(label, v) { out.textContent = label + "\n" + (typeof v === "string" ? v : JSON.stringify(v, null, 2)); }
+function fail(label, e) { out.textContent = label + " FAILED\n" + (e && e.message ? e.message : String(e)); }
+document.getElementById("ping").onclick = function () {
+  window.artifactBridge.ping().then(function (v) { show("ping ok", v); }, function (e) { fail("ping", e); });
+};
+document.getElementById("net").onclick = function () {
+  out.textContent = "fetching...";
+  fetch("https://example.com/").then(function (r) { show("network reachable (unexpected)", String(r.status)); }, function (e) { fail("network", e); });
+};
+document.getElementById("undeclared").onclick = function () {
+  window.artifactBridge.call("mcp__artifacts__publish", {}).then(function (v) { show("unexpected", v); }, function (e) { fail("undeclared call", e); });
+};
+document.getElementById("list").onclick = function () {
+  out.textContent = "waiting for you and the agent...";
+  window.artifactBridge.call("mcp__artifacts__list", {}).then(function (v) { show("list ok", v); }, function (e) { fail("list", e); });
+};
+</script>
+</body>
+</html>

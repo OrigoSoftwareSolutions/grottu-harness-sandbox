@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "title": "Artifacts (Entra SSO)",
+    "description": "Gefðu HTML-skjal út á eigin artifact-þjónustu með Entra ID innskráningu og deilingu eftir hópum.",
+    "detail": "docs/DETAIL.md"
+  },
+  "server": {
+    "publish": "Gefa staðværa HTML-skrá út sem aðgangsstýrt artifact",
+    "share": "Gefa Entra-hópi aðgang að artifacti",
+    "list": "Sýna artifact-an sem sýnileg eru innskráðum notanda",
+    "login": "Skrá inn á Entra ID með device-code aðferðinni"
+  }
+}

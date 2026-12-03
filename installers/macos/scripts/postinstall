@@ -1,0 +1,58 @@
+#!/bin/sh
+# Runs as root after the package's files are in place. Must never fail the installation:
+# anything that cannot happen now happens later from the per-user LaunchAgent.
+set -u
+HERE="/Library/Application Support/Origo/Grotta Harness"
+AGENT="/Library/LaunchAgents/is.origo.grotta-harness.plist"
+
+chmod 755 "$HERE/sync.sh" "$HERE/uninstall.sh" 2>/dev/null || true
+chown root:wheel "$AGENT" 2>/dev/null || true
+chmod 644 "$AGENT" 2>/dev/null || true
+
+# An organisation's tenant config: either placed next to the .pkg by whoever runs it, or already
+# deployed to $HERE/tenant.json by device management. It only pre-fills the connection gate.
+if [ -n "${PACKAGE_PATH:-}" ]; then
+  BESIDE="$(dirname "$PACKAGE_PATH")/tenant.json"
+  if [ -f "$BESIDE" ]; then cp -f "$BESIDE" "$HERE/tenant.json" && chmod 644 "$HERE/tenant.json"; fi
+fi
+
+# DeepSeek Harness missing: fetch the latest from DeepSeek's own update feed and install it in
+# /Applications (standard users cannot, so it happens here, as root). Only an app with a valid
+# code signature is kept. Devices whose management installs DeepSeek Harness separately can
+# switch this off by deploying an empty file named skip-deepseek-install next to tenant.json.
+find_app() {
+  for c in "/Applications/DeepSeek Harness.app"; do [ -d "$c" ] && { echo "$c"; return; }; done
+  mdfind "kMDItemCFBundleIdentifier == 'com.deepseek.dsh'" 2>/dev/null | head -n 1
+}
+if [ -z "$(find_app)" ] && [ ! -f "$HERE/skip-deepseek-install" ]; then
+  case "$(uname -m)" in arm64) ARCH=arm64 ;; *) ARCH=x64 ;; esac
+  FEED="https://download.deepseek.com/dsh-desk/feeds/mac-$ARCH"
+  TMP="$(mktemp -d)"
+  if curl -fsSL "$FEED/latest-mac.yml" -o "$TMP/latest-mac.yml"; then
+    FILE="$(awk '/^ *- url:/ {print $3}' "$TMP/latest-mac.yml" | grep -E '\.zip$' | head -n 1)"
+    [ -n "$FILE" ] || FILE="$(awk '/^ *- url:/ {print $3; exit}' "$TMP/latest-mac.yml")"
+    if [ -n "$FILE" ] && curl -fsSL "$FEED/$FILE" -o "$TMP/$FILE"; then
+      case "$FILE" in
+        *.zip) ditto -x -k "$TMP/$FILE" "$TMP/app" ;;
+        *.dmg) MNT="$(hdiutil attach -nobrowse -readonly "$TMP/$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; mkdir -p "$TMP/app"; cp -R "$MNT/DeepSeek Harness.app" "$TMP/app/"; hdiutil detach "$MNT" >/dev/null 2>&1 || true ;;
+      esac
+      if [ -d "$TMP/app/DeepSeek Harness.app" ] && codesign --verify --deep --strict "$TMP/app/DeepSeek Harness.app" >/dev/null 2>&1; then
+        ditto "$TMP/app/DeepSeek Harness.app" "/Applications/DeepSeek Harness.app"
+      fi
+    fi
+  fi
+  rm -rf "$TMP"
+fi
+
+# Start the agent for whoever is signed in now; everyone else gets it at their next login.
+CONSOLE_USER="$(stat -f%Su /dev/console 2>/dev/null || true)"
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ "$CONSOLE_USER" != "loginwindow" ]; then
+  CONSOLE_UID="$(id -u "$CONSOLE_USER" 2>/dev/null || true)"
+  if [ -n "$CONSOLE_UID" ]; then
+    launchctl bootout "gui/$CONSOLE_UID/is.origo.grotta-harness" >/dev/null 2>&1 || true
+    launchctl bootstrap "gui/$CONSOLE_UID" "$AGENT" >/dev/null 2>&1 \
+      || launchctl asuser "$CONSOLE_UID" sudo -u "$CONSOLE_USER" -H /bin/sh "$HERE/sync.sh" >/dev/null 2>&1 \
+      || true
+  fi
+fi
+exit 0

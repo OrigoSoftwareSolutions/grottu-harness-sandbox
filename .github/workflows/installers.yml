@@ -1,0 +1,208 @@
+# Builds, signs and verifies the Mac and Windows installers; on a version tag, publishes a GitHub
+# Release with both installers and the artifact service bundle for organisation admins.
+# (Lives in ci/; move it to .github/workflows/ when the repository is set up.)
+#
+# Signing is used when these are set (Settings -> Secrets and variables -> Actions):
+#   macOS:   secrets.MACOS_INSTALLER_P12 (base64 Developer ID Installer .p12), secrets.MACOS_INSTALLER_P12_PASSWORD,
+#            vars.DEVELOPER_ID_INSTALLER ("Developer ID Installer: Origo hf. (TEAMID)"),
+#            vars.NOTARY_APPLE_ID, vars.NOTARY_TEAM_ID, secrets.NOTARY_PASSWORD
+#   Windows: Azure Trusted Signing: secrets.AZURE_TENANT_ID, secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET,
+#            vars.TRUSTED_SIGNING_ENDPOINT, vars.TRUSTED_SIGNING_ACCOUNT, vars.TRUSTED_SIGNING_PROFILE
+#   Feed:    vars.ORIGO_FEED_URL (where installed machines look for updates)
+name: Installers
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  payload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: pnpm/action-setup@v4
+      - run: node scripts/run-tests.mjs
+      - run: node installers/build-payload.mjs --out dist/payload --feed "${{ vars.ORIGO_FEED_URL }}"
+      - name: Artifact service bundle for organisation admins
+        run: |
+          mkdir -p dist/admin && cd services/artifact-service
+          zip -r ../../dist/admin/artifact-service.zip src package.json README.md infra
+      - uses: actions/upload-artifact@v4
+        with: { name: payload, path: dist/payload }
+      - uses: actions/upload-artifact@v4
+        with: { name: admin, path: dist/admin }
+
+  macos:
+    needs: payload
+    runs-on: macos-14
+    env:
+      # Secrets cannot be read in `if:`; this flag can.
+      HAS_SIGNING: ${{ secrets.MACOS_INSTALLER_P12 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: payload, path: dist/payload }
+      - name: Import the signing certificate
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12: ${{ secrets.MACOS_INSTALLER_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_INSTALLER_P12_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/build.keychain-db"; PW="$(uuidgen)"
+          security create-keychain -p "$PW" "$KC" && security set-keychain-settings -lut 3600 "$KC" && security unlock-keychain -p "$PW" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/installer.p12"
+          security import "$RUNNER_TEMP/installer.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/productbuild
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+      - name: Build the .pkg
+        env:
+          DEVELOPER_ID_INSTALLER: ${{ env.HAS_SIGNING == 'true' && vars.DEVELOPER_ID_INSTALLER || '' }}
+          NOTARY_APPLE_ID: ${{ vars.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ vars.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: sh installers/macos/build-pkg.sh dist/payload dist/macos
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-pkg, path: dist/macos/*.pkg }
+
+  windows:
+    needs: payload
+    runs-on: windows-latest
+    env:
+      HAS_SIGNING: ${{ vars.TRUSTED_SIGNING_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: payload, path: dist/payload }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+      - name: Build the .msi
+        shell: pwsh
+        run: ./installers/windows/build-msi.ps1 -PayloadDir dist/payload -OutDir dist/windows
+      - name: Sign the .msi (Azure Trusted Signing)
+        if: env.HAS_SIGNING == 'true'
+        uses: azure/trusted-signing-action@v0.5.1
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.TRUSTED_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ vars.TRUSTED_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.TRUSTED_SIGNING_PROFILE }}
+          files-folder: dist/windows
+          files-folder-filter: msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-msi, path: dist/windows/*.msi }
+
+  # Install DeepSeek Harness and our .pkg on a clean Mac and check the result.
+  verify-macos:
+    needs: macos
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: payload, path: dist/payload }
+      - uses: actions/download-artifact@v4
+        with: { name: macos-pkg, path: dist/macos }
+      - name: Install DeepSeek Harness from DeepSeek's own update feed
+        run: |
+          FEED=https://download.deepseek.com/dsh-desk/feeds/mac-arm64
+          curl -fsSL "$FEED/latest-mac.yml" -o latest-mac.yml && cat latest-mac.yml
+          FILE="$(awk '/^ *- url:/ {print $3; exit}' latest-mac.yml)"
+          curl -fsSL "$FEED/$FILE" -o "$RUNNER_TEMP/$FILE"
+          case "$FILE" in
+            *.zip) ditto -x -k "$RUNNER_TEMP/$FILE" /Applications ;;
+            *.dmg) MNT="$(hdiutil attach -nobrowse "$RUNNER_TEMP/$FILE" | awk -F'\t' '/Volumes/ {print $NF}')"; cp -R "$MNT/DeepSeek Harness.app" /Applications/; hdiutil detach "$MNT" ;;
+          esac
+          echo "--- DeepSeek Harness runtime layout (what the installer relies on):"
+          ls -R "/Applications/DeepSeek Harness.app/Contents/Resources/runtime" | head -40
+          cat "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/runtime.json"
+      - name: Install without a profile yet (DeepSeek Harness never opened)
+        run: |
+          sudo installer -pkg dist/macos/*.pkg -target /
+          sh "/Library/Application Support/Origo/Grotta Harness/sync.sh"
+          cat ~/Library/Logs/Origo/grotta-harness.log
+          test ! -e ~/.dsh/profiles/desktop/node_modules/@origo/harness
+      - name: Profile appears, agent brings it up to date, tenant.json pre-fills
+        run: |
+          node installers/ci/make-profile.mjs
+          G=11111111-2222-4333-8444-555555555555
+          printf '{"artifacts":{"url":"https://artifacts.example.is","tenantId":"%s","clientId":"%s","apiClientId":"%s","people":false}}' $G $G $G > "$RUNNER_TEMP/tenant.json"
+          sudo cp "$RUNNER_TEMP/tenant.json" "/Library/Application Support/Origo/Grotta Harness/tenant.json"
+          sh "/Library/Application Support/Origo/Grotta Harness/sync.sh"
+          cat ~/Library/Logs/Origo/grotta-harness.log
+          node installers/ci/check-profile.mjs dist/payload ~/.dsh/profiles/desktop yes
+      - name: Running again changes nothing
+        run: |
+          sh "/Library/Application Support/Origo/Grotta Harness/sync.sh"
+          tail -n 3 ~/Library/Logs/Origo/grotta-harness.log | grep -q 'Nothing to do'
+      - name: The login agent is in place
+        run: plutil -lint /Library/LaunchAgents/is.origo.grotta-harness.plist
+
+  # Install DeepSeek Harness and our .msi on a clean Windows machine and check the result.
+  verify-windows:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: payload, path: dist/payload }
+      - uses: actions/download-artifact@v4
+        with: { name: windows-msi, path: dist/windows }
+      - name: Install DeepSeek Harness from DeepSeek's own update feed
+        shell: pwsh
+        run: |
+          # electron-updater's Windows feed name is an assumption until this step has run once.
+          $feed = 'https://download.deepseek.com/dsh-desk/feeds/win-x64'
+          Invoke-WebRequest "$feed/latest.yml" -OutFile latest.yml; Get-Content latest.yml
+          $file = (Select-String -Path latest.yml -Pattern '^\s*-\s*url:\s*(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim()
+          Invoke-WebRequest "$feed/$file" -OutFile "$env:RUNNER_TEMP\$file"
+          Start-Process -FilePath "$env:RUNNER_TEMP\$file" -ArgumentList '/S' -Wait
+          Write-Output '--- DeepSeek Harness install locations and runtime layout (what the installer relies on):'
+          Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles" -Directory -Filter 'DeepSeek*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+          Get-ChildItem -Recurse -Filter node.exe "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+      - name: Install the .msi with a tenant config, profile already there
+        shell: pwsh
+        run: |
+          node installers/ci/make-profile.mjs
+          $g = '11111111-2222-4333-8444-555555555555'
+          @{ artifacts = @{ url = 'https://artifacts.example.is'; tenantId = $g; clientId = $g; apiClientId = $g; people = $false } } | ConvertTo-Json -Depth 5 | Set-Content "$env:RUNNER_TEMP\tenant.json"
+          $msi = (Get-ChildItem dist/windows/*.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /l*v `"$env:RUNNER_TEMP\msi.log`" ORIGO_TENANT=`"$env:RUNNER_TEMP\tenant.json`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\msi.log" -Tail 80; throw "msiexec exit $($p.ExitCode)" }
+          Get-Content "$env:LOCALAPPDATA\Origo\GrottaHarness\logs\sync.log"
+          node installers/ci/check-profile.mjs dist/payload "$env:USERPROFILE\.dsh\profiles\desktop" yes
+          Get-ScheduledTask -TaskName 'Origo Grotta Harness sync' | Format-List TaskName, State
+      - name: Uninstall removes the task and files, keeps the profile
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist/windows/*.msi | Select-Object -First 1).FullName
+          Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn" -Wait
+          if (Get-ScheduledTask -TaskName 'Origo Grotta Harness sync' -ErrorAction SilentlyContinue) { throw 'task still registered' }
+          if (Test-Path "$env:LOCALAPPDATA\Origo\GrottaHarness\payload") { throw 'payload still there' }
+          if (-not (Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\@origo\harness")) { throw 'profile was changed by uninstall' }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [verify-macos, verify-windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/macos-pkg/*.pkg
+            dist/windows-msi/*.msi
+            dist/admin/artifact-service.zip

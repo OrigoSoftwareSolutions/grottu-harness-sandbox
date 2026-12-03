@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Artifact bridge",
+    "description": "Prototype: the agent presents an HTML file as an artifact card; it opens in a sandboxed sidebar tab where it can request MCP tool calls through the agent, with a per-call consent card.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,57 @@
+# Publishes every package under packages/ to the Origo Azure Artifacts feed.
+#
+# Release flow:
+#   1. bump versions (packages/*/package.json) and push a tag v<version>
+#   2. this workflow publishes with the "beta" dist-tag (Origo's own machines follow beta)
+#   3. when beta has been used for a while, run the workflow manually with channel=latest
+#      to promote the same versions to customers.
+#
+# Secrets/variables (repo settings):
+#   vars.ORIGO_FEED_URL     https://pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/npm/registry/
+#   secrets.ORIGO_FEED_PAT  Azure DevOps PAT with Packaging (Read & write) on that feed
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'dist-tag to publish or promote to'
+        required: true
+        default: beta
+        type: choice
+        options: [beta, latest]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CHANNEL: ${{ inputs.channel || 'beta' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - run: node scripts/run-tests.mjs
+      - name: Configure feed
+        run: |
+          FEED="${{ vars.ORIGO_FEED_URL }}"
+          HOST="${FEED#https:}"
+          {
+            echo "@origo:registry=$FEED"
+            echo "$HOST:username=origo"
+            echo "$HOST:_password=$(printf %s '${{ secrets.ORIGO_FEED_PAT }}' | base64 -w0)"
+            echo "$HOST:email=npm@origo.is"
+          } > ~/.npmrc
+      - name: Publish to beta
+        if: env.CHANNEL != 'latest'
+        run: pnpm -r --filter "./packages/**" publish --no-git-checks --tag "$CHANNEL"
+      - name: Point the channel at the current versions (promotion)
+        if: env.CHANNEL == 'latest'
+        run: |
+          for p in packages/*/package.json; do
+            NAME=$(node -p "require('./$p').name"); VERSION=$(node -p "require('./$p').version")
+            pnpm dist-tag add "$NAME@$VERSION" latest
+          done

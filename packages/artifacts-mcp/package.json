@@ -1,0 +1,19 @@
+{
+  "name": "@origo/artifacts-mcp",
+  "version": "0.2.0",
+  "type": "module",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "server/index.js",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@origo/artifact-bridge": "workspace:^"
+  }
+}

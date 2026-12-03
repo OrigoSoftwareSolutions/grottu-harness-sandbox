@@ -1,0 +1,13 @@
+# Connects the Cua Spaces computer-use MCP server (optional bundle, macOS).
+# The app is looked up in /Applications and ~/Applications; the row disables itself if
+# Cua Spaces is not installed, so this bundle is safe to ship to machines without it.
+- insert:
+    - id: cua-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      disabled: !!js "!['/Applications', process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:os').homedir(), 'Applications')].some((d) => process.getBuiltinModule('node:fs').existsSync(d + '/Cua Spaces.app/Contents/MacOS/cua'))"
+      config:
+        serverName: cua
+        transport: stdio
+        command: !!js "(['/Applications', process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:os').homedir(), 'Applications')].map((d) => d + '/Cua Spaces.app/Contents/MacOS/cua').find((p) => process.getBuiltinModule('node:fs').existsSync(p))) ?? 'cua'"
+        args: ['mcp']
+        failOnStartupError: false

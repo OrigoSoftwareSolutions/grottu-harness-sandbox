@@ -1,0 +1,33 @@
+{
+  "name": "@origo/setup",
+  "version": "0.1.0",
+  "description": "Connection gate and monitor: blocks until Entra, the artifact service, blob storage and Grótta all answer HTTP 200 once, then reports failures to the user and the agent",
+  "type": "module",
+  "license": "UNLICENSED",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./checks.js": "./checks.js"
+  },
+  "files": [
+    "index.js",
+    "handler.js",
+    "checks.js",
+    "monitor.js",
+    "client.js",
+    "README.md"
+  ],
+  "dependencies": {
+    "@origo/artifact-bridge": "workspace:^"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}

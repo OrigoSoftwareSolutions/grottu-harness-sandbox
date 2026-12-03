@@ -1,0 +1,15 @@
+{
+  "name": "origo-harness-repo",
+  "private": true,
+  "description": "Origo / Grótta distribution of DeepSeek Harness",
+  "type": "module",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "test:mac": "node scripts/run-tests.mjs --all",
+    "publish:packages": "pnpm -r --filter \"./packages/**\" publish --no-git-checks"
+  }
+}

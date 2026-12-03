@@ -1,0 +1,279 @@
+{
+  "brandHue": 156.79934770845517,
+  "mint": "#e7f9ed",
+  "ramps": {
+    "neutral-bluish": {
+      "00": "#f6fcf8",
+      "50": "#e7f9ed",
+      "55": "#e0f8e8",
+      "60": "#def7e7",
+      "75": "#d9f5e2",
+      "90": "#d5f3df",
+      "100": "#d3f1dd",
+      "150": "#d1efdc",
+      "200": "#cdead7",
+      "300": "#c6d7cc",
+      "310": "#c5d6ca",
+      "400": "#a7b6ac",
+      "500": "#93a098",
+      "600": "#7d8881",
+      "700": "#5f6862",
+      "750": "#404742",
+      "800": "#313833",
+      "850": "#272e2a",
+      "875": "#1e2521",
+      "900": "#171d19",
+      "950": "#0c1b14",
+      "1000": "#0d120f"
+    },
+    "neutral": {
+      "00": "#ffffff",
+      "50": "#f6fcf8",
+      "100": "#ecf9f0",
+      "150": "#dff3e6",
+      "200": "#d7ebde",
+      "250": "#d2e1d7",
+      "300": "#cad9cf",
+      "400": "#9ca7a0",
+      "500": "#7b857e",
+      "550": "#626964",
+      "600": "#505753",
+      "700": "#383e3a",
+      "800": "#252b27",
+      "850": "#1d231f",
+      "900": "#0c100e",
+      "1000": "#000000"
+    },
+    "deepseek": {
+      "50": "#e0fae9",
+      "100": "#d0f8de",
+      "200": "#aef5c9",
+      "300": "#80e2a9",
+      "400": "#52c08a",
+      "450": "#3d9d6b",
+      "500": "#2a7a52",
+      "600": "#22654a",
+      "800": "#1b4733",
+      "900": "#143527"
+    }
+  },
+  "tokens": {
+    "--dsw-static-neutral-bluish-00": {
+      "light": "#f6fcf8",
+      "dark": "#f6fcf8"
+    },
+    "--dsw-static-neutral-bluish-50": {
+      "light": "#e7f9ed",
+      "dark": "#e7f9ed"
+    },
+    "--dsw-static-neutral-bluish-55": {
+      "light": "#e0f8e8",
+      "dark": "#e0f8e8"
+    },
+    "--dsw-static-neutral-bluish-60": {
+      "light": "#def7e7",
+      "dark": "#def7e7"
+    },
+    "--dsw-static-neutral-bluish-75": {
+      "light": "#d9f5e2",
+      "dark": "#d9f5e2"
+    },
+    "--dsw-static-neutral-bluish-90": {
+      "light": "#d5f3df",
+      "dark": "#d5f3df"
+    },
+    "--dsw-static-neutral-bluish-100": {
+      "light": "#d3f1dd",
+      "dark": "#d3f1dd"
+    },
+    "--dsw-static-neutral-bluish-150": {
+      "light": "#d1efdc",
+      "dark": "#d1efdc"
+    },
+    "--dsw-static-neutral-bluish-200": {
+      "light": "#cdead7",
+      "dark": "#cdead7"
+    },
+    "--dsw-static-neutral-bluish-300": {
+      "light": "#c6d7cc",
+      "dark": "#c6d7cc"
+    },
+    "--dsw-static-neutral-bluish-310": {
+      "light": "#c5d6ca",
+      "dark": "#c5d6ca"
+    },
+    "--dsw-static-neutral-bluish-400": {
+      "light": "#a7b6ac",
+      "dark": "#a7b6ac"
+    },
+    "--dsw-static-neutral-bluish-500": {
+      "light": "#93a098",
+      "dark": "#93a098"
+    },
+    "--dsw-static-neutral-bluish-600": {
+      "light": "#7d8881",
+      "dark": "#7d8881"
+    },
+    "--dsw-static-neutral-bluish-700": {
+      "light": "#5f6862",
+      "dark": "#5f6862"
+    },
+    "--dsw-static-neutral-bluish-750": {
+      "light": "#404742",
+      "dark": "#404742"
+    },
+    "--dsw-static-neutral-bluish-800": {
+      "light": "#313833",
+      "dark": "#313833"
+    },
+    "--dsw-static-neutral-bluish-850": {
+      "light": "#272e2a",
+      "dark": "#272e2a"
+    },
+    "--dsw-static-neutral-bluish-875": {
+      "light": "#1e2521",
+      "dark": "#1e2521"
+    },
+    "--dsw-static-neutral-bluish-900": {
+      "light": "#171d19",
+      "dark": "#171d19"
+    },
+    "--dsw-static-neutral-bluish-950": {
+      "light": "#0c1b14",
+      "dark": "#0c1b14"
+    },
+    "--dsw-static-neutral-bluish-1000": {
+      "light": "#0d120f",
+      "dark": "#0d120f"
+    },
+    "--dsw-static-neutral-00": {
+      "light": "#ffffff",
+      "dark": "#ffffff"
+    },
+    "--dsw-static-neutral-50": {
+      "light": "#f6fcf8",
+      "dark": "#f6fcf8"
+    },
+    "--dsw-static-neutral-100": {
+      "light": "#ecf9f0",
+      "dark": "#ecf9f0"
+    },
+    "--dsw-static-neutral-150": {
+      "light": "#dff3e6",
+      "dark": "#dff3e6"
+    },
+    "--dsw-static-neutral-200": {
+      "light": "#d7ebde",
+      "dark": "#d7ebde"
+    },
+    "--dsw-static-neutral-250": {
+      "light": "#d2e1d7",
+      "dark": "#d2e1d7"
+    },
+    "--dsw-static-neutral-300": {
+      "light": "#cad9cf",
+      "dark": "#cad9cf"
+    },
+    "--dsw-static-neutral-400": {
+      "light": "#9ca7a0",
+      "dark": "#9ca7a0"
+    },
+    "--dsw-static-neutral-500": {
+      "light": "#7b857e",
+      "dark": "#7b857e"
+    },
+    "--dsw-static-neutral-550": {
+      "light": "#626964",
+      "dark": "#626964"
+    },
+    "--dsw-static-neutral-600": {
+      "light": "#505753",
+      "dark": "#505753"
+    },
+    "--dsw-static-neutral-700": {
+      "light": "#383e3a",
+      "dark": "#383e3a"
+    },
+    "--dsw-static-neutral-800": {
+      "light": "#252b27",
+      "dark": "#252b27"
+    },
+    "--dsw-static-neutral-850": {
+      "light": "#1d231f",
+      "dark": "#1d231f"
+    },
+    "--dsw-static-neutral-900": {
+      "light": "#0c100e",
+      "dark": "#0c100e"
+    },
+    "--dsw-static-neutral-1000": {
+      "light": "#000000",
+      "dark": "#000000"
+    },
+    "--dsw-static-deepseek-50": {
+      "light": "#e0fae9",
+      "dark": "#e0fae9"
+    },
+    "--dsw-static-deepseek-100": {
+      "light": "#d0f8de",
+      "dark": "#d0f8de"
+    },
+    "--dsw-static-deepseek-200": {
+      "light": "#aef5c9",
+      "dark": "#aef5c9"
+    },
+    "--dsw-static-deepseek-300": {
+      "light": "#80e2a9",
+      "dark": "#80e2a9"
+    },
+    "--dsw-static-deepseek-400": {
+      "light": "#52c08a",
+      "dark": "#52c08a"
+    },
+    "--dsw-static-deepseek-450": {
+      "light": "#3d9d6b",
+      "dark": "#3d9d6b"
+    },
+    "--dsw-static-deepseek-500": {
+      "light": "#2a7a52",
+      "dark": "#2a7a52"
+    },
+    "--dsw-static-deepseek-600": {
+      "light": "#22654a",
+      "dark": "#22654a"
+    },
+    "--dsw-static-deepseek-800": {
+      "light": "#1b4733",
+      "dark": "#1b4733"
+    },
+    "--dsw-static-deepseek-900": {
+      "light": "#143527",
+      "dark": "#143527"
+    },
+    "--dsw-alias-label-primary": {
+      "light": "#0f3926",
+      "dark": "#e7f9ed"
+    },
+    "--dsw-alias-brand-primary": {
+      "light": "#0f3926",
+      "dark": "#e7f9ed"
+    },
+    "--dsw-alias-brand-text": {
+      "light": "#0f3926",
+      "dark": "#e7f9ed"
+    },
+    "--dsw-alias-interactive-bg-active": {
+      "light": "rgba(24, 72, 40, 0.10)",
+      "dark": "rgba(255, 255, 255, 0.16)"
+    },
+    "--dsw-alias-interactive-bg-hover-accent": {
+      "light": "rgba(24, 72, 40, 0.14)",
+      "dark": "rgba(255, 255, 255, 0.24)"
+    },
+    "--dsw-alias-interactive-bg-hover": {
+      "light": "rgba(24, 72, 40, 0.06)",
+      "dark": "rgba(255, 255, 255, 0.08)"
+    }
+  },
+  "contrastLow": 0
+}

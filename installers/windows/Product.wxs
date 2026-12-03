@@ -1,0 +1,64 @@
+<!--
+  Origo Grótta Harness, Windows installer (WiX v5). Per-user: no admin rights needed, and it sits
+  next to DeepSeek Harness's own per-user install. Built by build-msi.ps1.
+
+  Puts the payload and sync.ps1 in %LOCALAPPDATA%\Origo\GrottaHarness, registers a per-user
+  scheduled task (logon and every 5 minutes) that brings the user's DeepSeek Harness profile up to
+  the bundled release, and runs it once. Uninstall removes the files and the task; the user's
+  DeepSeek Harness profile is left as it is.
+
+  Deployment: msiexec /i Grotta-for-DeepSeek-Harness.msi /qn ORIGO_TENANT="C:\path\tenant.json"
+  (or place tenant.json next to the .msi). The tenant config only pre-fills the connection gate.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Grótta for DeepSeek Harness"
+           Manufacturer="Origo hf."
+           Version="$(var.Version)"
+           UpgradeCode="6f0c2f9e-4d1a-4b8e-9c37-2a51e0b7d4a6"
+           Scope="perUser"
+           Compressed="yes">
+    <SummaryInformation Description="Grótta for DeepSeek Harness" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Grótta for DeepSeek Harness is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ORIGO_TENANT" Secure="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://origo.is" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="OrigoFolder" Name="Origo">
+        <Directory Id="INSTALLFOLDER" Name="GrottaHarness">
+          <Directory Id="PayloadFolder" Name="payload" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Grótta for DeepSeek Harness" Level="1">
+      <Component Id="SyncScript" Directory="INSTALLFOLDER" Guid="3b8f1c55-7e2d-4f0a-a1c6-9d4e2b7f8a10">
+        <File Id="SyncPs1" Source="$(var.ScriptsDir)\sync.ps1" />
+        <!-- Per-user components need a per-user key path, and must clean up their folders. -->
+        <RegistryValue Root="HKCU" Key="Software\Origo\GrottaHarness" Name="Version" Type="string" Value="$(var.Version)" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemovePayloadFolder" Directory="PayloadFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveOrigoFolder" Directory="OrigoFolder" On="uninstall" />
+        <RemoveFile Id="RemoveTenant" Directory="INSTALLFOLDER" Name="tenant.json" On="uninstall" />
+      </Component>
+      <Files Directory="PayloadFolder" Include="$(var.PayloadDir)\**" />
+    </Feature>
+
+    <SetProperty Id="RegisterSync" Before="RegisterSync" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]sync.ps1&quot; -Register -Tenant &quot;[ORIGO_TENANT]&quot; -MsiPath &quot;[OriginalDatabase]&quot;" />
+    <CustomAction Id="RegisterSync" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+
+    <SetProperty Id="UnregisterSync" Before="UnregisterSync" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]sync.ps1&quot; -Unregister" />
+    <CustomAction Id="UnregisterSync" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RegisterSync" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="UnregisterSync" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

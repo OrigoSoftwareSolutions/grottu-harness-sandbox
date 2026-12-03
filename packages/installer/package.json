@@ -1,0 +1,16 @@
+{
+  "name": "@origo/installer",
+  "version": "0.1.0",
+  "description": "Installs and updates the Origo / Grótta distribution in a DeepSeek Harness profile",
+  "type": "module",
+  "license": "UNLICENSED",
+  "bin": {
+    "origo-harness": "./install.mjs"
+  },
+  "files": [
+    "install.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

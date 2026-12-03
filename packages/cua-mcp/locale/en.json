@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Cua Spaces MCP connection",
+    "description": "Connects the local Cua Spaces computer-use MCP server so its tools are available to the agent.",
+    "detail": "docs/DETAIL.md"
+  }
+}

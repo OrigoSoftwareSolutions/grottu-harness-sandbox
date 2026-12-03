@@ -1,0 +1,33 @@
+{
+  "name": "@origo/harness",
+  "version": "0.1.0",
+  "description": "Origo / Grótta distribution of DeepSeek Harness: connection gate, brand, Grótta inference, artifacts with Entra SSO, privacy defaults",
+  "type": "module",
+  "license": "UNLICENSED",
+  "files": [
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "exports": {
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "origo": {
+    "dshCompat": {
+      "min": "0.2.2-rc.5",
+      "below": "0.3.0"
+    }
+  },
+  "dependencies": {
+    "@origo/artifact-bridge": "workspace:^",
+    "@origo/artifacts-mcp": "workspace:^",
+    "@origo/compaction-no-switch": "workspace:^",
+    "@origo/grotta-brand": "workspace:^",
+    "@origo/setup": "workspace:^"
+  }
+}

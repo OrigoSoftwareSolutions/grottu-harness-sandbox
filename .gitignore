@@ -1,0 +1,17 @@
+node_modules/
+*.tgz
+.DS_Store
+
+# Never commit keys, tokens or a real tenant config
+.dev-data/
+*.pem
+*.key
+.env
+.env.*
+config/*.json
+!config/tenant.example.json
+artifact-sharing.tokens.json
+.grotta/
+
+# Installer build output
+installers/dist/

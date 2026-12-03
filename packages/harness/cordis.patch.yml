@@ -1,0 +1,159 @@
+# @origo/harness: the one bundle a customer profile lists. It turns the stock
+# DeepSeek Harness into the Origo / Grótta distribution:
+#   privacy (no telemetry), Grótta inference as the default model, the Grótta brand,
+#   compaction without the model-switch check, the Artifact tab and the artifacts MCP server.
+#
+# Everything here is tenant-neutral. Per-organisation values (Entra ids, artifact
+# service URL) live in the profile's artifact-sharing.json; the Grótta API key lives in DSH's
+# own credential store under the Grótta model provider. The connection gate (@origo/setup)
+# keeps the app covered until Entra, the artifact service, blob storage and Grótta all answer 200.
+#
+# Rows are addressed by id. A later layer (the user's profile cordis.patch.yml) wins per
+# row and replaces the row's whole `config`, so anything set here can be overridden locally.
+
+# ---------------------------------------------------------------- privacy
+# Turn off every background channel that sends data to DeepSeek.
+# Web search / web fetch are intentionally left untouched.
+
+- id: product-analytics
+  config:
+    enabled: false
+    appVersion: !!js process.env.DSH_CLIENT_VERSION
+
+- id: session-telemetry-otel
+  config:
+    mode: DISABLED
+    shutdownTimeoutMillis: 3000
+    maxRequestBytes: 4000000
+    exporter:
+      url: 'https://dsh-otel-collector.deepseeksvc.com/v1/logs'
+      compression: gzip
+      timeoutMillis: 1000
+    processor:
+      scheduledDelayMillis: 10000
+      maxQueueSize: 2048
+      maxExportBatchSize: 2048
+      exportTimeoutMillis: 1500
+
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- id: plugin-package-inventory-deepseek
+  config:
+    enabled: false
+
+- id: ui-plugin-manager
+  config:
+    registryProbeEnabled: false
+
+# ---------------------------------------------------------------- inference (Grótta)
+# Grótta is not hard-coded here. The first-run connection gate (@origo/setup) creates it as an
+# ordinary custom model provider, "Grótta", from the endpoint, API key and model the user
+# enters, exactly as the Models settings page would, and makes it the default model. From then
+# on it is edited on the Models page like any other model.
+#
+# The DeepSeek API route is switched off: this distribution serves Grótta.
+
+- id: llm-deepseek
+  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  disabled: true
+
+# ---------------------------------------------------------------- chat UI
+
+- id: ui-chat
+  name: '@deepseek-ai/dsh-client-ui-chat'
+  config:
+    transcriptView: standard
+    performanceUsage: detailed
+
+- id: ui-settings
+  name: '@deepseek-ai/dsh-client-ui-settings'
+  config:
+    enabled: true
+
+# DeepSeek's own first-run flow (DeepSeek account sign-in, credit top-up) does not apply:
+# the Origo connection gate below replaces it.
+- id: ui-settings-account
+  name: '@deepseek-ai/dsh-client-ui-settings-account'
+  config:
+    version: 1
+    step: done
+    usage: detailed
+    developerTools: true
+    purpose: null
+    process: standard
+    completion: api-key
+
+# ---------------------------------------------------------------- connection gate
+# Blocks the app until every connection has returned HTTP 200 once on this machine. After that
+# it only reports: a banner for the user and a notice for the agent when a re-check fails.
+# No model involved; see packages/setup/README.md.
+
+- insert:
+    - id: origo-setup
+      name: '@origo/setup'
+      config:
+        # Only pre-fills for the first-run form. Once created, the Grótta provider's endpoint,
+        # key and models live on the Models page, and the gate checks whatever is set there.
+        grottaProvider: grotta
+        grottaDisplayName: Grótta
+        grottaApi: openai-completions
+        grottaBaseUrl: https://grotta.umsja.is/api/v1/
+        grottaModel: qwen3.8-flash-next
+        knownModels:
+          - id: qwen3.8-flash-next
+            name: qwen3.8-flash-next
+            contextWindow: 131072
+            maxTokens: 16384
+            input: [text]
+        recheckMinutes: 5
+
+# ---------------------------------------------------------------- compaction
+# Automatic compaction on, but never on model switches. Summaries are written by the session's
+# own model (Grótta by default), so /compact needs no separate summariser.
+
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  disabled: true
+
+- insert:
+    - id: compaction-no-switch
+      name: '@origo/compaction-no-switch'
+      config:
+        auto: true
+
+# ---------------------------------------------------------------- brand
+# The Grótta brand owns the sidebar and home slots instead of the official DeepSeek brand.
+
+- id: ui-brand-official
+  name: '@deepseek-ai/dsh-client-ui-brand-official'
+  disabled: true
+
+- insert:
+    - id: grotta-brand
+      name: '@origo/grotta-brand'
+
+# ---------------------------------------------------------------- artifacts
+# The Artifact tab (render, consent-gated tool calls, Entra-protected sharing) and the
+# artifacts MCP server, which gives the agent publish / share / list tools.
+# Both read the same artifact-sharing.json and share one sign-in.
+
+- insert:
+    - id: artifact-bridge
+      name: '@origo/artifact-bridge'
+
+    - id: artifacts-mcp-server
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: artifacts
+        transport: stdio
+        # The harness's own bundled Node, so customers need nothing installed.
+        command: !!js "process.env.DSH_PRIMARY_RUNTIME ? process.getBuiltinModule('node:path').join(process.env.DSH_PRIMARY_RUNTIME, 'dependencies', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node') : 'node'"
+        # Relative to the working directory, which is the profile folder.
+        args:
+          - node_modules/@origo/artifacts-mcp/server/index.js
+        cwd: .
+        startupTimeoutMs: 15000
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false

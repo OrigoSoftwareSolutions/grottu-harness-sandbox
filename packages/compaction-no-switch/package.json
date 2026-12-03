@@ -1,0 +1,15 @@
+{
+  "name": "@origo/compaction-no-switch",
+  "version": "0.1.0",
+  "description": "compaction-basic without the compaction check on model switches",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "locate.js",
+    "README.md"
+  ],
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "title": "Artifacts (Entra SSO)",
+    "description": "Publish HTML artifacts to your own artifact service with Entra ID SSO, sharing by group.",
+    "detail": "docs/DETAIL.md"
+  },
+  "server": {
+    "publish": "Publish a local HTML file as an access-controlled artifact",
+    "share": "Grant an Entra group access to an artifact",
+    "list": "List artifacts visible to the signed-in user",
+    "login": "Sign in to Entra ID with the device-code flow"
+  }
+}

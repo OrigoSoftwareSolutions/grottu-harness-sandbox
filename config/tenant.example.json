@@ -1,0 +1,12 @@
+{
+  "organisation": "Example hf.",
+  "registry": "https://pkgs.dev.azure.com/ORIGO_ORG/ORIGO_PROJECT/_packaging/ORIGO_FEED/npm/registry/",
+  "channel": "latest",
+  "artifacts": {
+    "url": "https://artifacts.example.is",
+    "tenantId": "00000000-0000-0000-0000-000000000000",
+    "clientId": "00000000-0000-0000-0000-000000000000",
+    "apiClientId": "00000000-0000-0000-0000-000000000000",
+    "people": true
+  }
+}
