@@ -2,6 +2,11 @@
   "name": "@origo/setup",
   "version": "0.1.0",
   "description": "Connection gate and monitor: blocks until Entra, the artifact service, blob storage and Grótta all answer HTTP 200 once, then reports failures to the user and the agent",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/setup"
+  },
   "type": "module",
   "license": "UNLICENSED",
   "exports": {

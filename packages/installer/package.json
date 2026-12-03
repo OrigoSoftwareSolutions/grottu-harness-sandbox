@@ -2,6 +2,11 @@
   "name": "@origo/installer",
   "version": "0.1.0",
   "description": "Installs and updates the Origo / Grótta distribution in a DeepSeek Harness profile",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/installer"
+  },
   "type": "module",
   "license": "UNLICENSED",
   "bin": {

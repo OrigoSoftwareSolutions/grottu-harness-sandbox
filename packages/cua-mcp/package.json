@@ -1,6 +1,11 @@
 {
   "name": "@origo/cua-mcp",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/cua-mcp"
+  },
   "type": "module",
   "exports": {
     "./locale/*.json": "./locale/*.json",

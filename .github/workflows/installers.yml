@@ -1,6 +1,5 @@
 # Builds, signs and verifies the Mac and Windows installers; on a version tag, publishes a GitHub
 # Release with both installers and the artifact service bundle for organisation admins.
-# (Lives in ci/; move it to .github/workflows/ when the repository is set up.)
 #
 # Signing is used when these are set (Settings -> Secrets and variables -> Actions):
 #   macOS:   secrets.MACOS_INSTALLER_P12 (base64 Developer ID Installer .p12), secrets.MACOS_INSTALLER_P12_PASSWORD,

@@ -1,6 +1,11 @@
 {
   "name": "@origo/artifacts-mcp",
   "version": "0.2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/artifacts-mcp"
+  },
   "type": "module",
   "exports": {
     "./locale/*.json": "./locale/*.json",

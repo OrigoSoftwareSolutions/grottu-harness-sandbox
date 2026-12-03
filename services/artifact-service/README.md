@@ -61,7 +61,8 @@ else assigned to the app can open what has been shared with them.
   enterprise application can grant access (see `ApplicationGroup` above), so assign any
   group people should be able to share with.
 
-Send us: the tenant id, the API client id, and the client id. They are identifiers,
+Put the tenant id, the API client id and the client id in the organisation's `tenant.json` (see
+`docs/admin-and-user-guide.md`, step 6). They are identifiers,
 not secrets.
 
 ### 4. Storage

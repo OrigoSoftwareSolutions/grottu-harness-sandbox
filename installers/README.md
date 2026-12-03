@@ -1,6 +1,6 @@
 # Installers
 
-Mac (`.pkg`) and Windows (`.msi`) installers for Grótta for DeepSeek Harness. Built and verified by `ci/installers.yml`. On a version tag, that workflow attaches both installers and `artifact-service.zip` (for organisation admins) to a GitHub Release.
+Mac (`.pkg`) and Windows (`.msi`) installers for Grótta for DeepSeek Harness. Built and verified by `.github/workflows/installers.yml`. On a version tag, that workflow attaches both installers and `artifact-service.zip` (for organisation admins) to a GitHub Release.
 
 ## What they do
 

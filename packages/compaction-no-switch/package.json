@@ -2,6 +2,11 @@
   "name": "@origo/compaction-no-switch",
   "version": "0.1.0",
   "description": "compaction-basic without the compaction check on model switches",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/compaction-no-switch"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js"

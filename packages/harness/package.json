@@ -2,6 +2,11 @@
   "name": "@origo/harness",
   "version": "0.1.0",
   "description": "Origo / Grótta distribution of DeepSeek Harness: connection gate, brand, Grótta inference, artifacts with Entra SSO, privacy defaults",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/harness"
+  },
   "type": "module",
   "license": "UNLICENSED",
   "files": [

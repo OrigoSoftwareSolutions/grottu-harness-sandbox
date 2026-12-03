@@ -2,6 +2,10 @@
   "name": "origo-harness-repo",
   "private": true,
   "description": "Origo / Grótta distribution of DeepSeek Harness",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git"
+  },
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "engines": {

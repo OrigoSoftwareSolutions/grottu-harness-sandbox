@@ -1,6 +1,11 @@
 {
   "name": "@origo/grotta-brand",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OrigoSoftwareSolutions/grottu-harness-sandbox.git",
+    "directory": "packages/grotta-brand"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",
