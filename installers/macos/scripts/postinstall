@@ -34,10 +34,10 @@ if [ -z "$(find_app)" ] && [ ! -f "$HERE/skip-deepseek-install" ]; then
     rm -f "$TMP/feed.yml"
   done
   if [ -f "$TMP/feed.yml" ]; then
-    # The .zip entry (else the first), its sha512; links may be absolute or relative to the feed.
-    URL="$(awk '/^ *- url:/ {print $3}' "$TMP/feed.yml" | grep -E '\.zip$' | head -n 1)"
-    [ -n "$URL" ] || URL="$(awk '/^ *- url:/ {print $3; exit}' "$TMP/feed.yml")"
-    SHA="$(awk -v u="$URL" '$0 ~ "url: "u {f=1} f && /sha512:/ {print $2; exit}' "$TMP/feed.yml")"
+    # The .zip entry (else the first) with its own sha512; links may be absolute or relative.
+    PICK="$(awk -f "$(dirname "$0")/feed.awk" "$TMP/feed.yml" | awk '$1 ~ /\.zip$/ {print; exit}')"
+    [ -n "$PICK" ] || PICK="$(awk -f "$(dirname "$0")/feed.awk" "$TMP/feed.yml" | head -n 1)"
+    URL="${PICK%% *}"; SHA="${PICK#* }"
     case "$URL" in http*) ;; *) URL="$FEED/$URL" ;; esac
     FILE="$TMP/$(basename "$URL")"
     if [ -n "$URL" ] && curl -fsSL "$URL" -o "$FILE" \

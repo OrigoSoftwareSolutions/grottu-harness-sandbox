@@ -66,13 +66,16 @@ if (-not $app -and $Register) {
   try {
     $feed = 'https://download.deepseek.com/dsh-desk/feeds/win-x64'
     # DeepSeek's update channel has been "nightly" and is now "stable"; latest.yml has never existed.
-    $yml = $null
+    # The feed is served as binary, so .Content would be bytes: save it and read it as text.
+    $yml = $null; $feedFile = Join-Path $env:TEMP 'origo-dsh-feed.yml'
     foreach ($channel in @('stable', 'nightly', 'latest')) {
-      try { $yml = (Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml").Content; break } catch { }
+      try { Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml" -OutFile $feedFile; $yml = Get-Content -Raw -Encoding UTF8 $feedFile; break } catch { }
     }
+    Remove-Item $feedFile -Force -ErrorAction SilentlyContinue
     if (-not $yml) { throw 'DeepSeek update feed not found' }
-    $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(\S+)')).Groups[1].Value
-    $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(\S+)')).Groups[1].Value
+    # Values may be inline or folded onto the next line (url: >-), as DeepSeek's feed has them.
+    $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(?:[>|][-+]?\s*)?(\S+)')).Groups[1].Value
+    $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(?:[>|][-+]?\s*)?(\S+)')).Groups[1].Value
     if ($url -notmatch '^https?://') { $url = "$feed/$url" }
     $setup = Join-Path $env:TEMP ([IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
     Invoke-WebRequest -UseBasicParsing $url -OutFile $setup

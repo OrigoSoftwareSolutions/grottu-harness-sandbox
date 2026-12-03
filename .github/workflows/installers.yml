@@ -125,8 +125,8 @@ jobs:
           # The channel has been "nightly" and is now "stable"; latest-mac.yml has never existed.
           for CHANNEL in stable nightly latest; do curl -fsSL "$FEED/$CHANNEL-mac.yml" -o feed.yml && break; done
           cat feed.yml
-          URL="$(awk '/^ *- url:/ {print $3}' feed.yml | grep -E '\.zip$' | head -n 1)"; [ -n "$URL" ] || URL="$(awk '/^ *- url:/ {print $3; exit}' feed.yml)"
-          SHA="$(awk -v u="$URL" '$0 ~ "url: "u {f=1} f && /sha512:/ {print $2; exit}' feed.yml)"
+          PICK="$(awk -f installers/macos/feed.awk feed.yml | awk '$1 ~ /\.zip$/ {print; exit}')"; [ -n "$PICK" ] || PICK="$(awk -f installers/macos/feed.awk feed.yml | head -n 1)"
+          URL="${PICK%% *}"; SHA="${PICK#* }"; echo "download: $URL"
           case "$URL" in http*) ;; *) URL="$FEED/$URL" ;; esac
           FILE="$RUNNER_TEMP/$(basename "$URL")"
           curl -fsSL "$URL" -o "$FILE"
@@ -178,11 +178,16 @@ jobs:
         run: |
           $feed = 'https://download.deepseek.com/dsh-desk/feeds/win-x64'
           # The channel has been "nightly" and is now "stable"; latest.yml has never existed.
-          $yml = $null
-          foreach ($channel in @('stable', 'nightly', 'latest')) { try { $yml = (Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml").Content; break } catch { } }
+          # The feed is served as binary, so .Content would be bytes: save it and read it as text.
+          $yml = $null; $feedFile = Join-Path $env:RUNNER_TEMP 'feed.yml'
+          foreach ($channel in @('stable', 'nightly', 'latest')) {
+            try { Invoke-WebRequest -UseBasicParsing "$feed/$channel.yml" -OutFile $feedFile; $yml = Get-Content -Raw -Encoding UTF8 $feedFile; break } catch { }
+          }
+          if (-not $yml) { throw 'DeepSeek update feed not found' }
           $yml
-          $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(\S+)')).Groups[1].Value
-          $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(\S+)')).Groups[1].Value
+          # Values may be inline or folded onto the next line (url: >-), as DeepSeek's feed has them.
+          $url = ([regex]::Match($yml, '(?m)^\s*-\s*url:\s*(?:[>|][-+]?\s*)?(\S+)')).Groups[1].Value
+          $sha = ([regex]::Match($yml, '(?m)^\s*sha512:\s*(?:[>|][-+]?\s*)?(\S+)')).Groups[1].Value
           if ($url -notmatch '^https?://') { $url = "$feed/$url" }
           $setup = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
           Invoke-WebRequest -UseBasicParsing $url -OutFile $setup

@@ -24,6 +24,7 @@ chmod 755 "$DEST/sync.sh" "$DEST/uninstall.sh"
 cp "$HERE/is.origo.grotta-harness.plist" "$WORK/root/Library/LaunchAgents/"
 mkdir -p "$WORK/scripts"
 cp "$HERE/scripts/postinstall" "$WORK/scripts/postinstall"
+cp "$HERE/feed.awk" "$WORK/scripts/feed.awk"
 chmod 755 "$WORK/scripts/postinstall"
 
 pkgbuild --root "$WORK/root" --scripts "$WORK/scripts" \
