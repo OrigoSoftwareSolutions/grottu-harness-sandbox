@@ -110,7 +110,6 @@ jobs:
       matrix:
         runner: [macos-15, xcode-27]
     runs-on: ${{ matrix.runner }}
-    name: verify-macos (${{ matrix.runner }})
     steps:
       - name: macOS version
         run: sw_vers && uname -m

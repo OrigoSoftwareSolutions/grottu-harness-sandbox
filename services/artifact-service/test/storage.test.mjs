@@ -20,7 +20,7 @@ test('fs storage: preconditions and unsafe keys', async () => {
   assert.deepEqual(await s.listFolders(), ['x1']);
   await s.deletePrefix('x1');
   assert.deepEqual(await s.listFolders(), []);
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 });
 
 test('azure XML parsing', () => {

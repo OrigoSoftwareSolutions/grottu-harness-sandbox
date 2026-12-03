@@ -7,7 +7,7 @@ import { startDevServer, DEV_USERS, DEV_GROUPS } from '../src/dev-server.js';
 
 let s, dir;
 before(async () => { dir = await mkdtemp(path.join(os.tmpdir(), 'dev-')); s = await startDevServer({ dataDir: dir }); });
-after(async () => { await s.close(); await rm(dir, { recursive: true, force: true }); });
+after(async () => { await s.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); });
 
 const j = async (method, p, { token, body, headers } = {}) => {
   const r = await fetch(s.url + p, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });

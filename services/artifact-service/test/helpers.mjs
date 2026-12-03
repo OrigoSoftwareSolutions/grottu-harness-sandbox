@@ -58,5 +58,5 @@ export async function startServer(opts = {}) {
     let json = null; try { json = JSON.parse(text); } catch {}
     return { status: res.status, headers: res.headers, text, json };
   }
-  return { base, call, events, dir, storage, close: async () => { server.close(); await rm(dir, { recursive: true, force: true }); } };
+  return { base, call, events, dir, storage, close: async () => { server.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); } };
 }

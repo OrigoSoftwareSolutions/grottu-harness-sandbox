@@ -48,7 +48,7 @@ async function setup(opts, extra = {}, t0) {
   const fake = await fakeEntra(opts)
   let t = 1_000_000
   const get = createEntraTokenProvider({ tenantId: TENANT, clientId: CLIENT, apiClientId: API, store: createFileTokenStore(file), authority: fake.authority, now: () => t, sleep: async () => { await new Promise((r) => setTimeout(r, 1)) }, ...extra })
-  const cleanup = async () => { fake.srv.close(); fake.srv.closeAllConnections?.(); await rm(dir, { recursive: true, force: true }) }
+  const cleanup = async () => { fake.srv.close(); fake.srv.closeAllConnections?.(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) }
   if (t0) t0.after(cleanup)
   return { get, fake, file, dir, advance: (ms) => { t += ms }, done: cleanup }
 }
@@ -111,7 +111,9 @@ test('tokens are cached until close to expiry, then renewed; force renews at onc
 test('a revoked refresh token means sign in again, and forgets the dead token', async (t) => {
   const s = await setup({ pendingPolls: 0, refreshError: 'invalid_grant' }, undefined, t)
   await assert.rejects(() => s.get()); await until(() => s.get.flowState().done)
-  const fresh = createEntraTokenProvider({ tenantId: TENANT, clientId: CLIENT, apiClientId: API, store: createFileTokenStore(s.file), authority: s.fake.authority, sleep: async () => { await new Promise((r) => setTimeout(r, 1)) } })
+  // The revoked token makes the provider start a new sign-in. That sign-in must not complete here
+  // (a never-ending poll), or it would save a new token before the file is read, depending on timing.
+  const fresh = createEntraTokenProvider({ tenantId: TENANT, clientId: CLIENT, apiClientId: API, store: createFileTokenStore(s.file), authority: s.fake.authority, sleep: () => new Promise(() => {}) })
   await assert.rejects(() => fresh(), NotSignedInError)
   assert.equal(JSON.parse(await readFile(s.file, 'utf8')).refreshToken, undefined)
   await s.done()
@@ -150,7 +152,7 @@ test('configuration must be GUIDs; unreachable Microsoft is a readable error', a
   const dir = await mkdtemp(path.join(os.tmpdir(), 'entra-'))
   const get = createEntraTokenProvider({ tenantId: TENANT, clientId: CLIENT, apiClientId: API, store: createFileTokenStore(path.join(dir, 't.json')), authority: 'http://127.0.0.1:1' })
   await assert.rejects(() => get(), (e) => e instanceof ServiceError && /Could not reach Microsoft sign-in/.test(e.message))
-  await rm(dir, { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
 })
 
 test('Graph permission problems never sign the person out of sharing', async (t) => {
